@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beyond Stars — Ratings tell you what people think. We tell you what matters to you.</title>
+<meta name="description" content="Beyond Stars is an intent-aware research agent. Tell it what you're deciding on and what you want from it — it reads the reviews so you don't have to guess which ones apply to you.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,340;9..144,440;9..144,560;9..144,620&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --void:#07070d;
+    --panel:#0f0f1c;
+    --panel-2:#131322;
+    --ink:#edecf6;
+    --ink-dim:#8f8ea6;
+    --ink-faint:#5b5a72;
+    --violet:#7c5cff;
+    --violet-soft:#7c5cff33;
+    --gold:#f2c473;
+    --line:rgba(237,236,246,0.09);
+    --line-strong:rgba(237,236,246,0.16);
+    --radius:14px;
+    --maxw:1180px;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(124,92,255,0.16), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 0%, rgba(242,196,115,0.08), transparent 55%),
+      var(--void);
+    color:var(--ink);
+    font-family:'Inter', -apple-system, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+
+  h1,h2,h3,.display{
+    font-family:'Fraunces', Georgia, serif;
+    font-weight:440;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+
+  .mono{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.02em;
+  }
+
+  a{color:inherit;}
+  img,svg{display:block;max-width:100%;}
+
+  :focus-visible{
+    outline:2px solid var(--gold);
+    outline-offset:3px;
+    border-radius:4px;
+  }
+
+  .wrap{
+    max-width:var(--maxw);
+    margin:0 auto;
+    padding:0 28px;
+  }
+
+  /* ---------- NAV ---------- */
+  header.nav{
+    position:sticky;
+    top:0;
+    z-index:50;
+    backdrop-filter:blur(14px);
+    background:rgba(7,7,13,0.72);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:var(--maxw);
+    margin:0 auto;
+    padding:18px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .logo{
+    font-family:'Fraunces', serif;
+    font-size:1.15rem;
+    font-weight:560;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    text-decoration:none;
+    color:var(--ink);
+  }
+  .logo .star{color:var(--gold); font-size:0.9em;}
+  .nav-links{
+    display:flex;
+    align-items:center;
+    gap:34px;
+    font-size:0.92rem;
+    color:var(--ink-dim);
+  }
+  .nav-links a{text-decoration:none; transition:color .18s;}
+  .nav-links a:hover{color:var(--ink);}
+  .nav-cta{
+    display:none;
+  }
+  @media (min-width:720px){ .nav-cta{display:inline-flex;} }
+  @media (max-width:720px){ .nav-links a.hide-mobile{display:none;} }
+
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 18px;
+    border-radius:999px;
+    font-size:0.9rem;
+    font-weight:600;
+    text-decoration:none;
+    border:1px solid transparent;
+    cursor:pointer;
+    transition:transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
+    font-family:'Inter',sans-serif;
+  }
+  .btn-primary{
+    background:linear-gradient(180deg, #8c6bff, #7147ff);
+    color:#fff;
+    box-shadow:0 1px 0 rgba(255,255,255,0.18) inset, 0 8px 24px -8px rgba(124,92,255,0.7);
+  }
+  .btn-primary:hover{transform:translateY(-1px); box-shadow:0 1px 0 rgba(255,255,255,0.22) inset, 0 12px 28px -8px rgba(124,92,255,0.85);}
+  .btn-ghost{
+    background:transparent;
+    color:var(--ink);
+    border-color:var(--line-strong);
+  }
+  .btn-ghost:hover{border-color:var(--gold); background:rgba(242,196,115,0.06);}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    padding:96px 0 60px;
+    overflow:hidden;
+  }
+  .starfield{
+    position:absolute;
+    inset:-60px 0 0 0;
+    height:640px;
+    pointer-events:none;
+    z-index:0;
+  }
+  .star-dot{
+    position:absolute;
+    width:2px;
+    height:2px;
+    border-radius:50%;
+    background:var(--ink-dim);
+    animation:twinkle 4.5s ease-in-out infinite;
+  }
+  @keyframes twinkle{
+    0%,100%{opacity:0.15; transform:scale(1);}
+    50%{opacity:0.85; transform:scale(1.6);}
+  }
+
+  .hero-inner{
+    position:relative;
+    z-index:2;
+    text-align:center;
+    max-width:800px;
+    margin:0 auto;
+  }
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:6px 14px;
+    border:1px solid var(--line-strong);
+    border-radius:999px;
+    font-size:0.78rem;
+    color:var(--violet);
+    background:rgba(124,92,255,0.08);
+    margin-bottom:26px;
+    font-family:'IBM Plex Mono',monospace;
+    letter-spacing:0.03em;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--violet); box-shadow:0 0 8px var(--violet);}
+
+  h1.hero-title{
+    font-size:clamp(2.2rem, 5.4vw, 3.65rem);
+    line-height:1.08;
+    font-weight:400;
+  }
+  h1.hero-title .accent{
+    font-style:italic;
+    font-weight:560;
+    background:linear-gradient(100deg, var(--gold), var(--violet) 78%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+
+  .hero-sub{
+    margin:22px auto 0;
+    max-width:560px;
+    color:var(--ink-dim);
+    font-size:1.05rem;
+    line-height:1.65;
+  }
+
+  /* input mock */
+  .query-panel{
+    margin:44px auto 0;
+    max-width:660px;
+    background:linear-gradient(180deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line-strong);
+    border-radius:20px;
+    padding:22px;
+    text-align:left;
+    box-shadow:0 30px 60px -30px rgba(0,0,0,0.7);
+  }
+  .query-row{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:14px;
+  }
+  @media (min-width:600px){ .query-row{grid-template-columns:1fr 1fr;} }
+  .field label{
+    display:block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.68rem;
+    letter-spacing:0.08em;
+    color:var(--ink-faint);
+    margin-bottom:8px;
+    text-transform:uppercase;
+  }
+  .field .fake-input{
+    border:1px solid var(--line);
+    background:rgba(255,255,255,0.02);
+    border-radius:10px;
+    padding:12px 14px;
+    font-size:0.88rem;
+    color:var(--ink-dim);
+    min-height:44px;
+    display:flex;
+    align-items:center;
+  }
+  .field .fake-input.filled{color:var(--ink);}
+  .query-cta{
+    margin-top:18px;
+    display:flex;
+    justify-content:flex-end;
+  }
+  .query-cta .btn-primary{padding:12px 22px; font-size:0.92rem;}
+
+  /* constellation labels near hero */
+  .claim-chip{
+    position:absolute;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.72rem;
+    padding:6px 11px;
+    border-radius:8px;
+    border:1px solid var(--line-strong);
+    background:rgba(15,15,28,0.85);
+    color:var(--ink-dim);
+    white-space:nowrap;
+    z-index:1;
+  }
+  .claim-chip.on{color:var(--gold); border-color:rgba(242,196,115,0.35);}
+  .claim-chip.left{left:2%; top:10%;}
+  .claim-chip.right{right:1%; top:22%;}
+  .claim-chip.right2{right:6%; top:58%;}
+  .claim-chip.left2{left:4%; top:56%;}
+  @media (max-width:900px){ .claim-chip{display:none;} }
+
+  /* ---------- SECTION SHARED ---------- */
+  section{padding:96px 0;}
+  .section-head{
+    max-width:640px;
+    margin-bottom:56px;
+  }
+  .section-head.center{margin-left:auto; margin-right:auto; text-align:center;}
+  .section-eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.76rem;
+    letter-spacing:0.06em;
+    color:var(--violet);
+    text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  .section-head h2{
+    font-size:clamp(1.7rem, 3.4vw, 2.5rem);
+    line-height:1.18;
+    font-weight:420;
+  }
+  .section-head p{
+    color:var(--ink-dim);
+    margin-top:16px;
+    font-size:1rem;
+    line-height:1.65;
+  }
+
+  .reveal{
+    opacity:0;
+    transform:translateY(18px);
+    transition:opacity .7s ease, transform .7s ease;
+  }
+  .reveal.is-visible{opacity:1; transform:none;}
+
+  /* ---------- PROBLEM SECTION ---------- */
+  .problem{background:linear-gradient(180deg, transparent, rgba(124,92,255,0.03), transparent);}
+  .compare{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:18px;
+  }
+  @media (min-width:760px){ .compare{grid-template-columns:1fr 1fr;} }
+  .compare-col{
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px;
+    background:var(--panel);
+  }
+  .compare-col.dim{opacity:0.7;}
+  .compare-col.highlight{
+    border-color:rgba(242,196,115,0.3);
+    background:linear-gradient(180deg, rgba(242,196,115,0.05), var(--panel));
+  }
+  .compare-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.72rem;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    margin-bottom:18px;
+    display:block;
+  }
+  .compare-col.dim .compare-label{color:var(--ink-faint);}
+  .compare-col.highlight .compare-label{color:var(--gold);}
+  .snippet{
+    padding:11px 0;
+    border-top:1px solid var(--line);
+    font-size:0.94rem;
+  }
+  .snippet:first-of-type{border-top:none;}
+  .compare-col.dim .snippet{color:var(--ink-faint);}
+  .compare-col.highlight .snippet{color:var(--ink);}
+  .snippet .tag{
+    display:inline-block;
+    margin-top:6px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.68rem;
+    color:var(--gold);
+    background:rgba(242,196,115,0.1);
+    padding:2px 8px;
+    border-radius:6px;
+  }
+
+  /* ---------- HOW IT WORKS ---------- */
+  .steps{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:0;
+    border-top:1px solid var(--line);
+  }
+  .step{
+    display:grid;
+    grid-template-columns:64px 1fr;
+    gap:20px;
+    padding:30px 0;
+    border-bottom:1px solid var(--line);
+    align-items:start;
+  }
+  .step-num{
+    font-family:'Fraunces',serif;
+    font-size:1.6rem;
+    color:var(--ink-faint);
+    font-weight:340;
+  }
+  .step h3{
+    font-size:1.08rem;
+    font-weight:500;
+    font-family:'Inter',sans-serif;
+    margin-bottom:6px;
+    color:var(--ink);
+  }
+  .step p{color:var(--ink-dim); font-size:0.93rem; line-height:1.6; margin:0; max-width:560px;}
+
+  /* ---------- EXAMPLES ---------- */
+  .examples-grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:20px;
+  }
+  @media (min-width:860px){ .examples-grid{grid-template-columns:repeat(3,1fr);} }
+  .example-card{
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px;
+    background:var(--panel);
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    transition:border-color .2s ease, transform .2s ease;
+  }
+  .example-card:hover{border-color:var(--violet-soft); transform:translateY(-3px);}
+  .example-tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.68rem;
+    letter-spacing:0.06em;
+    color:var(--violet);
+    text-transform:uppercase;
+  }
+  .example-card h3{font-size:1.1rem; font-weight:500; font-family:'Inter',sans-serif;}
+  .example-quote{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-size:0.95rem;
+    color:var(--ink-dim);
+    line-height:1.5;
+    border-left:2px solid var(--line-strong);
+    padding-left:14px;
+  }
+  .example-verdict{
+    margin-top:auto;
+    padding-top:16px;
+    border-top:1px solid var(--line);
+    font-size:0.86rem;
+    color:var(--ink);
+  }
+  .example-verdict .label{
+    display:block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.65rem;
+    color:var(--gold);
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    margin-bottom:6px;
+  }
+
+  /* ---------- DIFFERENTIATORS ---------- */
+  .diff-grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+  }
+  @media (min-width:760px){ .diff-grid{grid-template-columns:1fr 1fr;} }
+  .diff-item{
+    background:var(--panel);
+    padding:30px;
+  }
+  .diff-item h3{
+    font-size:1.02rem;
+    font-weight:500;
+    font-family:'Inter',sans-serif;
+    margin-bottom:10px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .diff-item h3::before{
+    content:"";
+    width:7px;height:7px;
+    border-radius:50%;
+    background:var(--gold);
+    flex:none;
+  }
+  .diff-item p{color:var(--ink-dim); font-size:0.9rem; line-height:1.6; margin:0;}
+
+  /* ---------- FINAL CTA ---------- */
+  .final-cta{
+    text-align:center;
+    padding:110px 0 100px;
+    position:relative;
+  }
+  .final-cta h2{
+    font-size:clamp(2rem, 4.6vw, 3.1rem);
+    font-weight:400;
+  }
+  .final-cta h2 em{
+    font-style:italic;
+    font-weight:560;
+    color:var(--gold);
+  }
+  .final-cta .cta-row{
+    margin-top:34px;
+    display:flex;
+    justify-content:center;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+
+  /* ---------- FOOTER ---------- */
+  footer{
+    border-top:1px solid var(--line);
+    padding:40px 0;
+  }
+  .footer-inner{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    align-items:center;
+    text-align:center;
+  }
+  @media (min-width:640px){
+    .footer-inner{flex-direction:row; justify-content:space-between; text-align:left;}
+  }
+  .footer-brand{
+    font-family:'Fraunces',serif;
+    font-size:1rem;
+  }
+  .footer-tag{color:var(--ink-faint); font-size:0.82rem; margin-top:4px;}
+  .footer-links{
+    display:flex;
+    gap:26px;
+    font-size:0.85rem;
+    color:var(--ink-dim);
+  }
+  .footer-links a{text-decoration:none;}
+  .footer-links a:hover{color:var(--ink);}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a href="#top" class="logo">Beyond Stars <span class="star">✦</span></a>
+    <nav class="nav-links">
+      <a href="#how" class="hide-mobile">How it works</a>
+      <a href="#examples" class="hide-mobile">Examples</a>
+      <a href="#why" class="hide-mobile">Why not just reviews</a>
+    </nav>
+    <a href="#top" class="btn btn-primary nav-cta">Try a research query</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="starfield" id="starfield" aria-hidden="true"></div>
+
+    <div class="claim-chip left">"faculty respond to self-started projects"</div>
+    <div class="claim-chip right on">"Docker + remote GPU: fine"</div>
+    <div class="claim-chip left2 on">"early production ownership"</div>
+    <div class="claim-chip right2">"parking is easy to find"</div>
+
+    <div class="wrap hero-inner">
+      <span class="eyebrow"><span class="dot"></span> Intent-aware review intelligence</span>
+      <h1 class="hero-title">Ratings tell you what people think.<br><span class="accent">Beyond Stars</span> tells you what matters to you.</h1>
+      <p class="hero-sub">Tell it what you're deciding on and what you actually want from it. It reads the reviews, forum threads, and first-hand accounts that matter — then tells you if it fits <em>your</em> goal, not the average person's.</p>
+
+      <div class="query-panel">
+        <div class="query-row">
+          <div class="field">
+            <label>Target entity</label>
+            <div class="fake-input filled">Arizona State University</div>
+          </div>
+          <div class="field">
+            <label>Your intent</label>
+            <div class="fake-input filled">Strong AI/ML research exposure, planning a PhD after</div>
+          </div>
+        </div>
+        <div class="query-cta">
+          <a href="#examples" class="btn btn-primary">Run intent research →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section class="problem" id="why">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-eyebrow">The problem isn't a lack of reviews</div>
+        <h2>It's relevance.</h2>
+        <p>Every entity already has hundreds of reviews. Almost none of them were written with your specific goal in mind — so a page full of stars ends up answering a question nobody asked.</p>
+      </div>
+
+      <div class="compare reveal">
+        <div class="compare-col dim">
+          <span class="compare-label">What everyone reads</span>
+          <div class="snippet">"Easy to reach from the airport."</div>
+          <div class="snippet">"Beautiful campus, great atmosphere."</div>
+          <div class="snippet">"Good parking, friendly staff."</div>
+          <div class="snippet">"Near public transport."</div>
+        </div>
+        <div class="compare-col highlight">
+          <span class="compare-label">What actually matters to you</span>
+          <div class="snippet">"Faculty are accessible if you approach them about a project yourself." <span class="tag">high relevance</span></div>
+          <div class="snippet">"No formal undergraduate research pipeline — most opportunities are self-driven." <span class="tag">evidence gap flagged</span></div>
+          <div class="snippet">"Strong placement culture, less emphasis on publishing." <span class="tag">trade-off surfaced</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-eyebrow">How it actually works</div>
+        <h2>Not a summary. A research process.</h2>
+        <p>Each review gets pulled apart into individual claims before anything is judged — so one mixed review doesn't get flattened into a single "positive" or "negative."</p>
+      </div>
+
+      <div class="steps reveal">
+        <div class="step">
+          <div class="step-num mono">01</div>
+          <div>
+            <h3>Understand your goal</h3>
+            <p>Not just an entity — what you're actually optimizing for, what you don't care about, and what trade-offs you're already willing to accept.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num mono">02</div>
+          <div>
+            <h3>Plan where the real signal lives</h3>
+            <p>A campus map review and a five-year employee thread aren't equally useful for every question. Sources are chosen based on what you're deciding, not scraped indiscriminately.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num mono">03</div>
+          <div>
+            <h3>Break reviews into claims</h3>
+            <p>"Faculty helped with my project but there aren't many research groups" becomes two separate, independently-scored claims — not one review with a single verdict.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num mono">04</div>
+          <div>
+            <h3>Separate relevance from sentiment</h3>
+            <p>A harsh review isn't automatically a bad sign, and a glowing one isn't automatically a good one — each claim is scored against what <em>you</em> said you wanted.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num mono">05</div>
+          <div>
+            <h3>Hand you a verdict, with receipts</h3>
+            <p>Every finding traces back to the claims and sources behind it, agreement and contradiction are both shown, and gaps in the evidence are named instead of papered over.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXAMPLES -->
+  <section id="examples">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-eyebrow">Same entity, different verdict</div>
+        <h2>The answer changes because the goal does.</h2>
+        <p>Three real categories. The same review pool can point two different people in two different directions.</p>
+      </div>
+
+      <div class="examples-grid reveal">
+        <div class="example-card">
+          <span class="example-tag">Education</span>
+          <h3>A large university, for a research-focused student</h3>
+          <p class="example-quote">"I want strong AI research exposure and plan to apply for a PhD afterward."</p>
+          <div class="example-verdict">
+            <span class="label">What we found</span>
+            Faculty access is a real strength. The research pipeline isn't — it's something you'll largely have to build yourself.
+          </div>
+        </div>
+
+        <div class="example-card">
+          <span class="example-tag">Hardware</span>
+          <h3>ThinkPad T14 Gen 2, for a docked Linux developer</h3>
+          <p class="example-quote">"I run Docker, mostly stay plugged in, and train on a separate GPU box."</p>
+          <div class="example-verdict">
+            <span class="label">What we found</span>
+            The battery complaints barely apply to you. Linux suspend reliability and RAM headroom matter far more — and get less attention in most reviews.
+          </div>
+        </div>
+
+        <div class="example-card">
+          <span class="example-tag">Career</span>
+          <h3>Google, for someone chasing depth over speed</h3>
+          <p class="example-quote">"I want deep technical mentorship and don't mind a slower promotion cadence."</p>
+          <div class="example-verdict">
+            <span class="label">What we found</span>
+            "Promotions are slow" shows up constantly — and for this goal, it reads less like a warning and more like confirmation.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIFFERENTIATORS -->
+  <section>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-eyebrow">What's actually different</div>
+        <h2>Four things a star rating structurally can't do.</h2>
+      </div>
+
+      <div class="diff-grid reveal">
+        <div class="diff-item">
+          <h3>Sentiment ≠ relevance</h3>
+          <p>A five-star review can be irrelevant to your decision. A one-star review can be exactly the signal you needed. The two are scored separately, on purpose.</p>
+        </div>
+        <div class="diff-item">
+          <h3>Claims, not reviews</h3>
+          <p>Reviews are mixed by nature. Splitting them into individual claims means one good sentence doesn't get buried by one unrelated complaint, or vice versa.</p>
+        </div>
+        <div class="diff-item">
+          <h3>Shows its work</h3>
+          <p>Every finding in a report links back to the specific claims and sources it came from — click through instead of taking the verdict on faith.</p>
+        </div>
+        <div class="diff-item">
+          <h3>Names what it ignored</h3>
+          <p>Recurring complaints that don't apply to your stated goal are called out explicitly as low-relevance noise, not silently dropped or silently included.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="final-cta">
+    <div class="wrap">
+      <h2 class="reveal">Stop reading everyone's reviews.<br><em>Go beyond stars.</em></h2>
+      <div class="cta-row reveal">
+        <a href="beyondstars.gokulp.online" class="btn btn-primary">Try a research query</a>
+        <a href="#how" class="btn btn-ghost">See how it works</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <div>
+      <div class="footer-brand">Beyond Stars ✦</div>
+      <div class="footer-tag">Intent-aware review intelligence.</div>
+    </div>
+    <nav class="footer-links">
+      <a href="#how">How it works</a>
+      <a href="#examples">Examples</a>
+      <a href="#why">Why not just reviews</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  // Ambient starfield — generated once, respects reduced motion via CSS above.
+  (function(){
+    var field = document.getElementById('starfield');
+    if (!field) return;
+    var count = window.innerWidth < 700 ? 26 : 46;
+    for (var i = 0; i < count; i++){
+      var s = document.createElement('div');
+      s.className = 'star-dot';
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.top = (Math.random() * 90) + '%';
+      s.style.animationDelay = (Math.random() * 4.5) + 's';
+      s.style.opacity = (0.2 + Math.random() * 0.5).toFixed(2);
+      field.appendChild(s);
+    }
+  })();
+
+  // Scroll reveal
+  (function(){
+    var items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)){
+      items.forEach(function(el){ el.classList.add('is-visible'); });
+      return;
+    }
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting){
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    items.forEach(function(el){ io.observe(el); });
+  })();
+</script>
+
+</body>
+</html>
